@@ -73,7 +73,8 @@ h3.lab{font-size:14px;color:var(--mute);font-weight:600;margin:22px 2px 2px}
 .bar{display:flex;gap:10px;margin:6px 0 16px;flex-wrap:wrap}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;margin:6px 0 16px}
 .m{display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font-size:15px}
-.m{position:relative}.wn{font-variant-numeric:tabular-nums;color:var(--mute)}.wn small{font-size:12px}.m.hit .wn{color:var(--ink);font-weight:600}.wb{position:absolute;left:0;bottom:-1px;height:2px;background:var(--ink)}
+.m{position:relative;width:100%;text-align:left;min-height:40px}.m.pri span:first-child{font-weight:700}
+.cons{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px;margin:6px 0 16px}.cons .bar2{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.cons .bar2 i{display:block;height:100%;background:var(--ink);border-radius:4px}.cons .v{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.wn{font-variant-numeric:tabular-nums;color:var(--mute)}.wn small{font-size:12px}.m.hit .wn{color:var(--ink);font-weight:600}.wb{position:absolute;left:0;bottom:-1px;height:2px;background:var(--ink)}
 .hlist b{font-weight:600}
 .dots{display:inline-flex;gap:5px}.dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--mute)}.dots i.f{background:var(--ink);border-color:var(--ink)}
 .spark{width:72px;height:26px;flex:none}
@@ -115,8 +116,9 @@ textarea{resize:vertical}
 
 <script>
 {
-const MUS=['chest','back','front delts','side delts','rear delts','biceps','triceps','forearms','quads','hamstrings','glutes','calves','abs','lower back'];
-const SYN={lats:'back','upper back':'back',traps:'back',delts:'front delts','front delt':'front delts',shoulders:'front delts',shoulder:'front delts','rear delt':'rear delts','side delt':'side delts','lateral delts':'side delts',bicep:'biceps',tricep:'triceps',quad:'quads',hams:'hamstrings',hamstring:'hamstrings',glute:'glutes',calf:'calves',core:'abs',obliques:'abs',erectors:'lower back',pecs:'chest'};
+const MUS=['chest','lats','upper back','front delts','side delts','rear delts','biceps','triceps','quads','hamstrings','glutes','calves','abs'];
+const PRI0=['side delts','lats','upper back','chest','biceps','triceps'],DROP=new Set(['forearms','forearm','lower back','erectors','obliques']);
+const SYN={lat:'lats',back:'upper back','mid back':'upper back','middle back':'upper back',rhomboids:'upper back',traps:'upper back',trapezius:'upper back',delts:'front delts','front delt':'front delts',shoulders:'front delts',shoulder:'front delts','rear delt':'rear delts','side delt':'side delts','lateral delts':'side delts',bicep:'biceps',tricep:'triceps',quad:'quads',hams:'hamstrings',hamstring:'hamstrings',glute:'glutes',calf:'calves',core:'abs',pecs:'chest','upper chest':'chest'};
 const normM=s=>{s=s.trim().toLowerCase();return MUS.includes(s)?s:SYN[s]||null};
 const LS='setstack.v2';
 let S={plan:null,sessions:{}};
@@ -138,8 +140,11 @@ const sess=()=>Object.values(S.sessions).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
 const live=()=>sess().filter(s=>s.open).pop();
 const X=id=>(S.plan&&S.plan.ex[id])||{name:id,muscles:[],step:2.5,w:0,note:''};
 const stackOf=id=>S.plan&&S.plan.stacks.find(s=>s.id===id);
-const ensurePlan=()=>S.plan||(S.plan={v:3,ex:{},stacks:[{id:'A',name:'A',items:[]}],next:'A'});
-function normalize(){const p=S.plan;if(!p||p.v>=3)return false;if(!(p.v>=2)){p.stacks.forEach(st=>st.items.forEach(it=>{if(it.lo==null){const r=it.reps||10;it.lo=Math.max(1,r-2);it.hi=r+2;if(p.ex[it.ex]&&p.ex[it.ex].r==null)p.ex[it.ex].r=r}delete it.reps}));p.v=2}Object.values(p.ex).forEach(e=>{e.muscles=(e.muscles||[]).map(m=>m==='shoulders'?'front delts':m)});p.v=3;return true}
+const ensurePlan=()=>S.plan||(S.plan={v:4,pri:PRI0.slice(),ex:{},stacks:[{id:'A',name:'A',items:[]}],next:'A'});
+const REMAP={'seated-row':['upper back','lats','biceps','rear delts'],'lat-pulldown':['lats','biceps'],'assisted-pullup':['lats','biceps'],'rear-delt':['rear delts','upper back'],'smith-romanian-deadlift':['hamstrings','glutes'],'reverse-preacher':['biceps'],'db-curl':['biceps']};
+function normalize(){const p=S.plan;if(!p||p.v>=4)return false;if(!(p.v>=2)){p.stacks.forEach(st=>st.items.forEach(it=>{if(it.lo==null){const r=it.reps||10;it.lo=Math.max(1,r-2);it.hi=r+2;if(p.ex[it.ex]&&p.ex[it.ex].r==null)p.ex[it.ex].r=r}delete it.reps}));p.v=2}Object.values(p.ex).forEach(e=>{e.muscles=(e.muscles||[]).map(m=>m==='shoulders'?'front delts':m)});
+  Object.entries(p.ex).forEach(([id,e])=>{if(REMAP[id]){e.muscles=REMAP[id].slice();return}const pull=/pull|lat\b|chin/i.test(e.name);e.muscles=[...new Set((e.muscles||[]).filter(m=>!DROP.has(m)).map(m=>m==='back'?(pull?'lats':'upper back'):m).filter(m=>MUS.includes(m)))]});
+  if(!p.pri)p.pri=PRI0.slice();p.v=4;return true}
 const setsTxt=a=>a.map(s=>fmt(s[1])+'×'+s[2]).join('  ');
 
 /* storage: cloud db (artifact database) with a copy on this phone */
@@ -291,6 +296,13 @@ function addStack(){snap('New stack');const n=S.plan.stacks.length,id='st'+Date.
 /* history */
 function weekSets(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const mon=ymd(d),c={};
   sess().filter(s=>s.date>=mon).forEach(s=>s.sets.forEach(([ex])=>(X(ex).muscles||[]).forEach((m,i)=>c[m]=(c[m]||0)+(i?.5:1))));return c}
+function consistency(){
+  const done=sess().filter(s=>s.sets.length);if(!done.length)return '';
+  const now=new Date(),first=done[0].date.split('-').map(Number),out=[];
+  for(let y=now.getFullYear(),m=now.getMonth();y>first[0]||(y===first[0]&&m>=first[1]-1);m--){if(m<0){m=11;y--;if(y<first[0])break}
+    const key=y+'-'+pad(m+1),ss=done.filter(s=>s.date.startsWith(key)),dim=new Date(y,m+1,0).getDate(),days=(y===now.getFullYear()&&m===now.getMonth())?now.getDate():dim,wks=days/7;
+    out.push({lab:MON[m]+' '+String(y).slice(2),spw:ss.length/wks,setw:ss.reduce((a,s)=>a+s.sets.length,0)/wks})}
+  return `<h3 class="lab">Consistency</h3><div class="cons">${out.slice(0,12).map(o=>`<span>${o.lab}</span><span class="bar2"><i style="width:${Math.min(100,o.spw/2*100)}%"></i></span><span class="v">${o.spw.toFixed(1)}/wk · ${Math.round(o.setw)} sets/wk</span>`).join('')}</div>`}
 function delWorkout(id){const s=S.sessions[id];if(!s)return;snap('Delete workout '+nice(s.date));delete S.sessions[id];saveSess(id);openW=null;render()}
 function byEx(s){const o=[];s.sets.forEach(([ex,w,r])=>{let g=o.find(x=>x.ex===ex);if(!g)o.push(g={ex,sets:[]});g.sets.push([ex,w,r])});return o}
 function exHist(){const m={};sess().forEach(s=>{const by={};s.sets.forEach(([ex,w,r])=>(by[ex]=by[ex]||[]).push([ex,w,r]));
@@ -300,8 +312,10 @@ function spark(pts){if(pts.length<2)return '<svg class="spark"></svg>';const W=7
   return `<svg class="spark" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" points="${xy.map(a=>a.map(n=>n.toFixed(1)).join(',')).join(' ')}"/><circle cx="${xy.at(-1)[0].toFixed(1)}" cy="${xy.at(-1)[1].toFixed(1)}" r="2.4" fill="currentColor"/></svg>`}
 function hist_(){
   const wk=weekSets(),FEEL={up:'2+ left',hold:'0–1 left',down:'missed'};
-  const planned=MUS.filter(m=>S.plan.stacks.some(st=>st.items.some(i=>(X(i.ex).muscles||[]).includes(m))));
-  let h=`<h3 class="lab">Sets this week</h3><div class="mgrid">${planned.map(m=>{const n=wk[m]||0;return `<div class="m ${n>=10?'hit':''}"><span>${m}</span><span class="wn">${fmt(n)}<small>/10</small></span><i class="wb" style="width:${Math.min(100,n*10)}%"></i></div>`}).join('')}</div>
+  const pri=S.plan.pri||PRI0,tg=m=>pri.includes(m)?12:6;
+  const wrows=MUS.map(m=>({m,n:wk[m]||0,t:tg(m)})).sort((a,b)=>(b.t-b.n)/b.t-(a.t-a.n)/a.t||MUS.indexOf(a.m)-MUS.indexOf(b.m));
+  let h=`<h3 class="lab">Sets this week</h3><div class="mgrid">${wrows.map(({m,n,t})=>`<button class="m ${n>=t?'hit':''} ${pri.includes(m)?'pri':''}" data-pm="${m}"><span>${m}</span><span class="wn">${fmt(n)}<small>/${t}</small></span><i class="wb" style="width:${Math.min(100,n/t*100)}%"></i></button>`).join('')}</div>
+    ${consistency()}
     <button class="primary" id="copy">Copy log for chatbot</button>
     <div class="seg" style="margin-top:20px"><button data-hm="workouts" class="${histMode==='workouts'?'on':''}">Workouts</button><button data-hm="lifts" class="${histMode==='lifts'?'on':''}">Lifts</button></div>`;
   if(histMode==='workouts'){
@@ -322,13 +336,14 @@ function hist_(){
 }
 
 /* chatbot export and import */
-const PROMPT=`I track my gym training in an app. Below are my current plan and full log. Weights in kg; "assist" means machine assistance (lower is harder); "2+ left / 0-1 left / missed" is reps left on the last set.
+const PROMPT=()=>`I track my gym training in an app. Below are my current plan and full log. Weights in kg; "assist" means machine assistance (lower is harder); "2+ left / 0-1 left / missed" is reps left on the last set.
 1. Briefly: which muscles am I under-training or missing, which lifts have stalled, and does anything in my notes suggest a form problem?
-2. Then give me an updated plan as a PLAN block in exactly the format below (sets x rep range; list the main muscle first, as later muscles count as half sets), so I can paste it back into the app. Keep exercises I already know unless there's a reason to change, and use my latest working weights.`;
+My goal: I'm skinny and want to look bigger. Weekly set targets: priority muscles about 12 sets, the rest about 6 (listed below).
+2. Then give me an updated plan as a PLAN block in exactly the format below (sets x rep range; muscles only from: ${MUS.join(', ')}; main muscle first, as later muscles count as half sets), so I can paste it back into the app. Keep exercises I already know unless there's a reason to change, and use my latest working weights.`;
 const clean=s=>String(s||'').replace(/[|\n\r]+/g,' / ').trim();
 function exLine(ex,it){const e=X(ex);return [e.name,it.sets+'x'+it.lo+'-'+it.hi,fmt(e.w)+'kg'+(e.assist?' assist':''),(e.muscles||[]).join(', '),'step '+fmt(e.step||2.5)].concat(e.note?[clean(e.note)]:[]).join(' | ')}
 function exportText(){
-  const out=[PROMPT,'','PLAN'];
+  const pri=S.plan.pri||PRI0,out=[PROMPT(),'','PRIORITY (about 12 sets/week): '+pri.join(', '),'MAINTAIN (about 6 sets/week): '+MUS.filter(m=>!pri.includes(m)).join(', '),'','PLAN'];
   S.plan.stacks.forEach(st=>{out.push('# '+st.name);st.items.forEach(it=>out.push(exLine(it.ex,it)))});
   out.push('','LOG');const FEEL={up:'2+ left',hold:'0-1 left',down:'missed'};
   sess().forEach(s=>{if(s.note)out.push(`${s.date} | Session | ${clean(s.note)}`);const g=[];
@@ -357,7 +372,7 @@ function parseEx(f){const o={name:f[0],sets:3,lo:8,hi:12,w:null,muscles:null,ste
     if(m=x.match(/^(\d+)\s*[x×]\s*(\d+)(?:\s*[-–]\s*(\d+))?/i)){o.sets=+m[1];o.lo=+m[2];o.hi=Math.max(o.lo,+(m[3]||m[2]))}
     else if(m=x.match(/^([\d.]+)\s*kg\b(.*)$/i)){o.w=+m[1];if(/assist/i.test(m[2]))o.assist=true}
     else if(m=x.match(/^step\s*([\d.]+)/i))o.step=+m[1];
-    else{const ms=x.split(',').map(normM);if(ms.length&&ms.every(Boolean))o.muscles=[...new Set(ms)];else o.note.push(x)}}
+    else{const raw=x.split(',').map(t=>t.trim().toLowerCase()),ms=raw.filter(t=>!DROP.has(t)).map(normM),ok=ms.filter(Boolean);if(ok.length&&ok.length+raw.filter(t=>DROP.has(t)).length>=raw.length*.6)o.muscles=[...new Set(ok)];else o.note.push(x)}}
   o.note=o.note.join(' / ');return o}
 function parseLog(f){const o={date:f[0],name:f[1],w:0,reps:[],feel:null,note:[]};
   if(/^session$/i.test(f[1])){o.session=true;o.note=f.slice(2).join(' / ');return o}
@@ -413,6 +428,7 @@ $('#main').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   else if(b.id==='end')endSession();
   else if(b.id==='undo')doUndo();
   else if(d.hm){histMode=d.hm;render()}
+  else if(d.pm){const p=S.plan;p.pri=p.pri||PRI0.slice();p.pri=p.pri.includes(d.pm)?p.pri.filter(x=>x!==d.pm):[...p.pri,d.pm];savePlan();render()}
   else if(d.w){openW=openW===d.w?null:d.w;render()}
   else if(d.delw)delWorkout(d.delw);
   else if(d.it){const i=d.it.indexOf('|');exSheet(d.it.slice(0,i),d.it.slice(i+1))}
