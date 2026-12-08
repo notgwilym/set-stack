@@ -67,7 +67,8 @@ h3.lab{font-size:14px;color:var(--mute);font-weight:600;margin:22px 2px 2px}
 <style>
 .stack{margin-bottom:18px}
 .shead{display:flex;justify-content:space-between;align-items:baseline;width:100%;text-align:left;padding:6px 2px}
-.shead h2{font-size:24px}
+.shead h2{font-size:24px;flex:1}.shead{align-items:center;gap:10px}.more{font-size:22px;width:44px;border-radius:12px;color:var(--mute)}
+.rot{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:8px 14px;border-radius:14px;background:var(--soft);min-width:92px;min-height:64px;text-align:left}.slot b{font-size:20px}.slot span{font-size:14px;color:var(--mute)}.slot small{font-size:12px;color:var(--acc);font-weight:600}.slot.add{min-width:56px;align-items:center;font-size:24px;color:var(--mute)}
 .shead span{color:var(--mute);font-size:14px}
 .addrow{color:var(--mute);font-weight:600;padding:0 2px}
 .bar{display:flex;gap:10px;margin:6px 0 16px;flex-wrap:wrap}
@@ -140,11 +141,15 @@ const sess=()=>Object.values(S.sessions).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
 const live=()=>sess().filter(s=>s.open).pop();
 const X=id=>(S.plan&&S.plan.ex[id])||{name:id,muscles:[],step:2.5,w:0,note:''};
 const stackOf=id=>S.plan&&S.plan.stacks.find(s=>s.id===id);
-const ensurePlan=()=>S.plan||(S.plan={v:4,pri:PRI0.slice(),ex:{},stacks:[{id:'A',name:'A',items:[]}],next:'A'});
+const ensurePlan=()=>S.plan||(S.plan={v:5,rot:['A'],ni:0,wseq:1,pri:PRI0.slice(),ex:{},stacks:[{id:'A',name:'A',num:1,items:[]}]});
 const REMAP={'seated-row':['upper back','lats','biceps','rear delts'],'lat-pulldown':['lats','biceps'],'assisted-pullup':['lats','biceps'],'rear-delt':['rear delts','upper back'],'smith-romanian-deadlift':['hamstrings','glutes'],'reverse-preacher':['biceps'],'db-curl':['biceps']};
-function normalize(){const p=S.plan;if(!p||p.v>=4)return false;if(!(p.v>=2)){p.stacks.forEach(st=>st.items.forEach(it=>{if(it.lo==null){const r=it.reps||10;it.lo=Math.max(1,r-2);it.hi=r+2;if(p.ex[it.ex]&&p.ex[it.ex].r==null)p.ex[it.ex].r=r}delete it.reps}));p.v=2}Object.values(p.ex).forEach(e=>{e.muscles=(e.muscles||[]).map(m=>m==='shoulders'?'front delts':m)});
+const SL=i=>String.fromCharCode(65+i);
+const wTitle=w=>w?'#'+w.num+(w.name&&!/^[a-z]$/i.test(w.name)&&w.name!==String(w.num)?' '+w.name:''):'Workout';
+function normalize(){const p=S.plan;if(!p)return false;if(p.v>=4&&p.v<5){p.stacks.forEach((s,i)=>{s.num=s.num||i+1});p.rot=p.stacks.map(s=>s.id);p.ni=Math.max(0,p.rot.indexOf(p.next));p.wseq=p.stacks.length;delete p.next;p.v=5;return true}
+  if(p.v>=5){p.rot=(p.rot||[]).filter(id=>p.stacks.some(s=>s.id===id));if(!(p.ni<p.rot.length))p.ni=0;return false}
+  if(!(p.v>=2)){p.stacks.forEach(st=>st.items.forEach(it=>{if(it.lo==null){const r=it.reps||10;it.lo=Math.max(1,r-2);it.hi=r+2;if(p.ex[it.ex]&&p.ex[it.ex].r==null)p.ex[it.ex].r=r}delete it.reps}));p.v=2}Object.values(p.ex).forEach(e=>{e.muscles=(e.muscles||[]).map(m=>m==='shoulders'?'front delts':m)});
   Object.entries(p.ex).forEach(([id,e])=>{if(REMAP[id]){e.muscles=REMAP[id].slice();return}const pull=/pull|lat\b|chin/i.test(e.name);e.muscles=[...new Set((e.muscles||[]).filter(m=>!DROP.has(m)).map(m=>m==='back'?(pull?'lats':'upper back'):m).filter(m=>MUS.includes(m)))]});
-  if(!p.pri)p.pri=PRI0.slice();p.v=4;return true}
+  if(!p.pri)p.pri=PRI0.slice();p.v=4;normalize();return true}
 const setsTxt=a=>a.map(s=>fmt(s[1])+'×'+s[2]).join('  ');
 
 /* storage: cloud db (artifact database) with a copy on this phone */
@@ -164,13 +169,13 @@ const pend=p=>busy.has(p)||dirty.has(p);
 /* today */
 function todayState(){
   const L=live();
-  if(L)return {L,st:stackOf(L.stack),q:L.q};
-  const p=ensurePlan(),sid=pick&&stackOf(pick)?pick:stackOf(p.next)?p.next:p.stacks[0]&&p.stacks[0].id,st=stackOf(sid);
-  if(!st)return {L:null,st:null,q:[]};
+  if(L)return {L,st:stackOf(L.stack),q:L.q,slot:L.slot};
+  const p=ensurePlan(),slot=pick!=null&&p.rot[pick]?pick:(p.ni||0),sid=p.rot[slot],st=stackOf(sid);
+  if(!st)return {L:null,st:null,q:[],slot};
   const ids=st.items.map(i=>i.ex);
   if(!previewQ||previewQ.sid!==sid)previewQ={sid,q:ids};
   previewQ.q=previewQ.q.filter(e=>ids.includes(e)).concat(ids.filter(e=>!previewQ.q.includes(e)));
-  return {L:null,st,q:previewQ.q};
+  return {L:null,st,q:previewQ.q,slot};
 }
 const itemOf=(st,ex)=>(st&&st.items.find(i=>i.ex===ex))||{ex,sets:3,lo:8,hi:12};
 const target=(ex,it)=>Math.min(it.hi,Math.max(it.lo,X(ex).r??it.lo));
@@ -179,12 +184,12 @@ function vals(ex,it,done){const v=V[ex]||{};return {w:v.w??(done.length?done[don
 function lastTime(ex){const L=live(),s=sess().filter(x=>x!==L&&x.sets.some(y=>y[0]===ex)).pop();return s?{date:s.date,sets:s.sets.filter(y=>y[0]===ex)}:null}
 
 function today_(){
-  const {L,st,q}=todayState();
+  const {L,st,q,slot}=todayState(),R=S.plan.rot;
   let h=justDone?`<div class="banner">${esc(justDone)}</div>`:'';
-  if(!L&&S.plan.stacks.length>1)h+=`<div class="seg">${S.plan.stacks.map(s=>`<button data-pick="${esc(s.id)}" class="${st&&s.id===st.id?'on':''}">${esc(s.name)}</button>`).join('')}</div>`;
-  else h+=`<p class="sname">${esc(st?st.name:'Session')}</p>`;
+  if(!L&&R.length>1)h+=`<div class="seg">${R.map((id,i)=>`<button data-pick="${i}" class="${i===slot?'on':''}">${SL(i)} <small style="font-weight:500;opacity:.6">${esc(wTitle(stackOf(id)))}</small></button>`).join('')}</div>`;
+  else h+=`<p class="sname">${slot!=null&&R[slot]===(st&&st.id)?SL(slot)+' · ':''}${esc(wTitle(st))}</p>`;
   const ex=q[0];
-  if(!ex)return h+`<p class="empty">${st?esc(st.name)+' has no exercises.':'No stacks yet.'}</p>`;
+  if(!ex)return h+`<p class="empty">${st?esc(wTitle(st))+' has no exercises.':'No workouts in the rotation. Add one in Plan.'}</p>`;
   const e=X(ex),it=itemOf(st,ex),done=setsOf(L,ex),k=done.length,v=vals(ex,it,done),last=k+1>=it.sets,lt=lastTime(ex);
   h+=`<section class="card">
     <div class="meta"><span>Set ${k+1} of ${it.sets} · ${it.lo}–${it.hi} reps</span><span id="rest"></span></div>
@@ -210,9 +215,9 @@ const saveUndo=()=>{try{localStorage.setItem(LS+'.undo',JSON.stringify(UNDO))}ca
 const pushUndo=(label,plan,sessions)=>{UNDO.push({label,plan,sessions});if(UNDO.length>15)UNDO.shift();saveUndo()};
 const snap=label=>pushUndo(label,clone(S.plan),clone(S.sessions));
 function ensureLive(st,q){let L=live();if(L)return L;const d=new Date(),id='s'+ymd(d)+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());
-  L={id,date:ymd(d),stack:st.id,open:true,q:q.slice(),sets:[],feel:{},notes:{},note:'',t0:Date.now()};S.sessions[id]=L;previewQ=null;pick=null;return L}
-function closeSession(L){L.open=false;L.t1=Date.now();const ss=S.plan.stacks,i=ss.findIndex(s=>s.id===L.stack);if(ss.length)S.plan.next=ss[(i+1)%ss.length].id;
-  const st=stackOf(L.stack),mins=Math.round((L.t1-(L.t0||L.t1))/60000);justDone=`${st?st.name:'Session'} done · ${L.sets.length} sets${mins?' · '+mins+' min':''}`;savePlan()}
+  L={id,date:ymd(d),stack:st.id,slot:todayState().slot,open:true,q:q.slice(),sets:[],feel:{},notes:{},note:'',t0:Date.now()};S.sessions[id]=L;previewQ=null;pick=null;return L}
+function closeSession(L){L.open=false;L.t1=Date.now();const R=S.plan.rot;let i=L.slot!=null&&R[L.slot]===L.stack?L.slot:R.indexOf(L.stack);if(R.length)S.plan.ni=(i+1)%R.length;
+  const st=stackOf(L.stack),mins=Math.round((L.t1-(L.t0||L.t1))/60000);justDone=`${wTitle(st)} done · ${L.sets.length} sets${mins?' · '+mins+' min':''}`;savePlan()}
 function logSet(f){
   const s0=todayState(),ex=s0.q[0];if(!ex||!s0.st&&!s0.L)return;
   snap(X(ex).name+', set '+(setsOf(s0.L,ex).length+1));justDone=null;
@@ -237,12 +242,24 @@ setInterval(()=>{const e=$('#rest'),L=live();if(!e)return;if(!L||!L.tl){e.textCo
 
 /* plan */
 function plan_(){
-  return `<div class="bar"><button class="ghost" id="paste">Paste from chatbot</button></div>`+
-  S.plan.stacks.map(st=>`<section class="stack"><button class="shead" data-st="${esc(st.id)}"><h2>${esc(st.name)}</h2><span>${S.plan.next===st.id?'next':''}</span></button>
+  const R=S.plan.rot;
+  return `<div class="bar"><button class="ghost" id="paste">Paste from chatbot</button></div>
+  <h3 class="lab">Rotation</h3><div class="rot">${R.map((id,i)=>`<button class="slot" data-slot="${i}"><b>${SL(i)}</b><span>${esc(wTitle(stackOf(id)))}</span>${i===(S.plan.ni||0)?'<small>next</small>':''}</button>`).join('')}<button class="slot add" id="addslot" aria-label="Add slot">+</button></div>
+  <h3 class="lab">Workouts</h3>`+
+  S.plan.stacks.map(st=>{const sl=R.map((id,i)=>id===st.id?SL(i):'').filter(Boolean).join(' ');return `<section class="stack"><div class="shead"><h2>${esc(wTitle(st))}</h2><span>${sl?'slot '+sl:''}</span><button class="more" data-st="${esc(st.id)}" aria-label="Workout options">⋯</button></div>
     ${st.items.map(i=>{const e=X(i.ex);return `<button class="row" data-it="${esc(st.id)}|${esc(i.ex)}"><span>${esc(e.name)}<small>${esc((e.muscles||[]).join(', ')||'no muscles set')}</small></span><span class="r">${fmt(e.w)} kg · ${i.sets}×${i.lo}–${i.hi}</span></button>`}).join('')}
-    <button class="addrow" data-add="${esc(st.id)}">+ Add exercise</button></section>`).join('')+
-  `<button class="ghost" id="addst">+ New stack</button>`;
+    <button class="addrow" data-add="${esc(st.id)}">+ Add exercise</button></section>`}).join('')+
+  `<button class="ghost" id="addst">+ New workout</button>`;
 }
+function slotSheet(i){const R=S.plan.rot;
+  sheet(`<h2>Slot ${SL(i)}</h2>${S.plan.stacks.map(st=>`<button class="row" data-pw="${esc(st.id)}"><span>${esc(wTitle(st))}<small>${st.items.length} exercises</small></span><span class="r">${R[i]===st.id?'✓':''}</span></button>`).join('')}
+    <div class="acts">${R.length>1?'<button class="ghost danger" id="rmslot">Remove slot</button>':''}<button class="ghost" id="mknext">Make next</button></div>`,(el,close)=>{
+    el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+      if(b.dataset.pw){snap('Slot '+SL(i));R[i]=b.dataset.pw;previewQ=null;savePlan();close()}
+      else if(b.id==='rmslot'){snap('Remove slot '+SL(i));R.splice(i,1);if(S.plan.ni>=R.length)S.plan.ni=0;previewQ=null;pick=null;savePlan();close()}
+      else if(b.id==='mknext'){S.plan.ni=i;pick=null;previewQ=null;savePlan();close()}})
+  },()=>render())}
+function addSlot(){const st=S.plan.stacks[0];if(!st)return;snap('Add slot');S.plan.rot.push(st.id);savePlan();render();slotSheet(S.plan.rot.length-1)}
 function stp(k,label,v){return `<div class="stp"><small>${label}</small><div><button data-s="${k}" data-n="-1" aria-label="Less">−</button><b id="v-${k}">${v}</b><button data-s="${k}" data-n="1" aria-label="More">+</button></div></div>`}
 function exSheet(stId,exId){
   const st=stackOf(stId),it=st&&st.items.find(i=>i.ex===exId),e=S.plan.ex[exId];if(!e)return;
@@ -286,12 +303,12 @@ function addSheet(stId){const st=stackOf(stId);
       savePlan();close();render();if(fresh)exSheet(stId,id)};
   })}
 function stackSheet(stId){const st=stackOf(stId);
-  sheet(`<h2>Stack</h2><input id="nm" value="${esc(st.name)}" aria-label="Stack name"><div class="acts"><button class="ghost danger" id="del">Delete stack</button><button class="primary sm" id="ok">Done</button></div>`,(el,close)=>{
+  sheet(`<h2>Workout #${st.num}</h2><input id="nm" value="${esc(st.name)}" aria-label="Workout name"><div class="acts"><button class="ghost danger" id="del">Delete workout</button><button class="primary sm" id="ok">Done</button></div>`,(el,close)=>{
     el.querySelector('#nm').oninput=ev=>{const v=ev.target.value.trim();if(v)st.name=v};
     el.querySelector('#ok').onclick=close;
-    el.querySelector('#del').onclick=()=>{snap('Delete stack '+st.name);S.plan.stacks=S.plan.stacks.filter(s=>s!==st);if(S.plan.next===stId)S.plan.next=S.plan.stacks[0]?S.plan.stacks[0].id:null;close();snack('Stack deleted')};
+    el.querySelector('#del').onclick=()=>{snap('Delete '+wTitle(st));S.plan.stacks=S.plan.stacks.filter(s=>s!==st);S.plan.rot=S.plan.rot.filter(id=>id!==stId);if(!(S.plan.ni<S.plan.rot.length))S.plan.ni=0;pick=null;previewQ=null;close();snack('Workout deleted')};
   },()=>{savePlan();render()})}
-function addStack(){snap('New stack');const n=S.plan.stacks.length,id='st'+Date.now().toString(36);S.plan.stacks.push({id,name:String.fromCharCode(65+(n%26)),items:[]});savePlan();render()}
+function addStack(){snap('New workout');const p=S.plan,id='st'+Date.now().toString(36),num=p.wseq=(p.wseq||p.stacks.length)+1;p.stacks.push({id,name:'',num,items:[]});savePlan();render()}
 
 /* history */
 function weekSets(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const mon=ymd(d),c={};
@@ -323,7 +340,7 @@ const COPY='<button class="primary" id="copy" style="margin-top:22px">Copy log f
     const list=sess().filter(s=>s.sets.length||s.note).reverse();
     if(!list.length)return h+'<p class="empty">Nothing logged yet.</p>'+COPY;
     return h+list.map(s=>{const st=stackOf(s.stack),g=byEx(s),mins=s.t1&&s.t0?Math.round((s.t1-s.t0)/60000):0;
-      let r=`<button class="row" data-w="${esc(s.id)}"><span>${nice(s.date)}${st?' · '+esc(st.name):''}${s.open?' · in progress':''}<small>${g.length} exercise${g.length===1?'':'s'} · ${s.sets.length} sets${mins?' · '+mins+' min':''}</small></span></button>`;
+      let r=`<button class="row" data-w="${esc(s.id)}"><span>${nice(s.date)}${st?' · '+esc(wTitle(st)):''}${s.open?' · in progress':''}<small>${g.length} exercise${g.length===1?'':'s'} · ${s.sets.length} sets${mins?' · '+mins+' min':''}</small></span></button>`;
       if(openW===s.id)r+=`<div class="hlist">${s.note?`<div><small>${esc(s.note)}</small></div>`:''}${g.map(x=>{const f=(s.feel||{})[x.ex],n=(s.notes||{})[x.ex];return `<div><b>${esc(X(x.ex).name)}</b><br>${setsTxt(x.sets)}${f?' · '+FEEL[f]:''}${n?`<br><small>${esc(n)}</small>`:''}</div>`}).join('')}<div class="acts"><button class="ghost danger" data-delw="${esc(s.id)}">Delete workout</button></div></div>`;
       return r}).join('')+COPY;
   }
@@ -340,12 +357,12 @@ const COPY='<button class="primary" id="copy" style="margin-top:22px">Copy log f
 const PROMPT=()=>`I track my gym training in an app. Below are my current plan and full log. Weights in kg; "assist" means machine assistance (lower is harder); "2+ left / 0-1 left / missed" is reps left on the last set.
 1. Briefly: which muscles am I under-training or missing, which lifts have stalled, and does anything in my notes suggest a form problem?
 My goal: I'm skinny and want to look bigger. Weekly set targets: priority muscles about 12 sets, the rest about 6 (listed below).
-2. Then give me an updated plan as a PLAN block in exactly the format below (sets x rep range; muscles only from: ${MUS.join(', ')}; main muscle first, as later muscles count as half sets), so I can paste it back into the app. Keep exercises I already know unless there's a reason to change, and use my latest working weights.`;
+2. Then give me an updated plan as a PLAN block in exactly the format below, one # heading per workout in my rotation (A, B, ...) (sets x rep range; muscles only from: ${MUS.join(', ')}; main muscle first, as later muscles count as half sets), so I can paste it back into the app. Keep exercises I already know unless there's a reason to change, and use my latest working weights.`;
 const clean=s=>String(s||'').replace(/[|\n\r]+/g,' / ').trim();
 function exLine(ex,it){const e=X(ex);return [e.name,it.sets+'x'+it.lo+'-'+it.hi,fmt(e.w)+'kg'+(e.assist?' assist':''),(e.muscles||[]).join(', '),'step '+fmt(e.step||2.5)].concat(e.note?[clean(e.note)]:[]).join(' | ')}
 function exportText(){
   const pri=S.plan.pri||PRI0,out=[PROMPT(),'','PRIORITY (about 12 sets/week): '+pri.join(', '),'MAINTAIN (about 6 sets/week): '+MUS.filter(m=>!pri.includes(m)).join(', '),'','PLAN'];
-  S.plan.stacks.forEach(st=>{out.push('# '+st.name);st.items.forEach(it=>out.push(exLine(it.ex,it)))});
+  S.plan.rot.forEach((id,i)=>{const st=stackOf(id);if(!st)return;out.push('# '+SL(i));st.items.forEach(it=>out.push(exLine(it.ex,it)))});
   out.push('','LOG');const FEEL={up:'2+ left',hold:'0-1 left',down:'missed'};
   sess().forEach(s=>{if(s.note)out.push(`${s.date} | Session | ${clean(s.note)}`);const g=[];
     s.sets.forEach(([ex,w,r])=>{const l=g.at(-1);if(l&&l.ex===ex&&l.w===w)l.r.push(r);else g.push({ex,w,r:[r]})});
@@ -384,7 +401,7 @@ function parseLog(f){const o={date:f[0],name:f[1],w:0,reps:[],feel:null,note:[]}
     else o.note.push(x)}
   o.note=o.note.join(' / ');return o}
 function preview(p){const parts=[];let any=false;const names=new Set(Object.values(S.plan.ex).map(e=>e.name.toLowerCase()));
-  if(p.stacks.length){any=true;parts.push('Replaces plan with '+p.stacks.map(s=>s.name+' ('+s.items.length+')').join(', ')+'.');
+  if(p.stacks.length){any=true;let n=S.plan.wseq||S.plan.stacks.length;parts.push('Adds '+p.stacks.map(s=>'#'+(++n)+' '+s.name+' ('+s.items.length+' exercises)').join(', ')+'.');
     const nw=[...new Set(p.stacks.flatMap(s=>s.items.map(i=>i.name)))].filter(n=>!names.has(n.toLowerCase()));if(nw.length)parts.push('New exercises: '+nw.join(', ')+'.')}
   const dates=[...new Set(p.log.map(l=>l.date))];if(dates.length){const have=new Set(sess().map(s=>s.date)),n=dates.filter(d=>!have.has(d)).length;
     parts.push(`Log: ${n} new session${n===1?'':'s'}${dates.length-n?`, ${dates.length-n} already here and skipped`:''}.`);if(n)any=true}
@@ -393,26 +410,29 @@ function apply(p){snap('Paste');
   const idFor=(name,o)=>{let id=Object.keys(S.plan.ex).find(k=>S.plan.ex[k].name.toLowerCase()===name.toLowerCase());
     if(!id){id=uniqueId(name);S.plan.ex[id]={name,muscles:[],step:2.5,w:0,note:'',assist:false}}
     const e=S.plan.ex[id];if(o){if(o.w!=null)e.w=o.w;if(o.muscles)e.muscles=o.muscles;if(o.step)e.step=o.step;if(o.note)e.note=o.note;if(o.assist)e.assist=true}return id};
-  if(p.stacks.length){const old=S.plan.stacks;S.plan.stacks=p.stacks.map((s,i)=>{const prev=old.find(o=>o.name.toLowerCase()===s.name.toLowerCase());const items=[];
+  if(p.stacks.length){const P=S.plan,ids=p.stacks.map((s,i)=>{const items=[];
       s.items.forEach(it=>{const ex=idFor(it.name,it);if(!items.some(x=>x.ex===ex))items.push({ex,sets:it.sets,lo:it.lo,hi:it.hi})});
-      return {id:prev?prev.id:'st'+Date.now().toString(36)+i,name:s.name,items}});
-    if(!stackOf(S.plan.next))S.plan.next=S.plan.stacks[0].id;previewQ=null;pick=null}
+      const id='st'+Date.now().toString(36)+i,num=P.wseq=(P.wseq||P.stacks.length)+1;P.stacks.push({id,name:s.name,num,items});return id});
+    if(p.rotate){P.rot=ids;P.ni=0}previewQ=null;pick=null}
   const have=new Set(sess().map(s=>s.date)),by={};
   p.log.filter(l=>!have.has(l.date)).forEach(l=>{const s=by[l.date]=by[l.date]||{id:'s'+l.date+'-imp',date:l.date,stack:'',open:false,q:[],sets:[],feel:{},notes:{},note:''};
     if(l.session){s.note=l.note;return}const ex=idFor(l.name,null);
     l.reps.forEach(r=>s.sets.push([ex,l.w,r]));if(l.feel)s.feel[ex]=l.feel;if(l.note)s.notes[ex]=(s.notes[ex]?s.notes[ex]+' / ':'')+l.note});
   Object.values(by).forEach(s=>{S.sessions[s.id]=s;saveSess(s.id)});
-  savePlan();return p.stacks.length?'Plan updated':'Log imported';
+  savePlan();return p.stacks.length?(p.rotate?'Workouts added and slotted':'Workouts added'):'Log imported';
 }
 function pasteSheet(){
-  sheet(`<h2>Paste from chatbot</h2><textarea id="tx" rows="9" placeholder="PLAN&#10;# A&#10;Chest press | 3x8-12 | 27.5kg | chest, triceps"></textarea><p id="pv" class="mute"></p><div class="acts"><button class="primary sm" id="ap" disabled>Apply</button></div>`,(el,close)=>{
+  sheet(`<h2>Paste from chatbot</h2><textarea id="tx" rows="9" placeholder="PLAN&#10;# A&#10;Chest press | 3x8-12 | 27.5kg | chest, triceps"></textarea><p id="pv" class="mute"></p><label class="check" id="rotl" hidden><input type="checkbox" id="rotc" checked><span id="rott"></span></label><div class="acts"><button class="primary sm" id="ap" disabled>Apply</button></div>`,(el,close)=>{
     const tx=el.querySelector('#tx'),pv=el.querySelector('#pv'),ap=el.querySelector('#ap');let p=null;
-    tx.oninput=()=>{p=parse(tx.value);const r=preview(p);pv.textContent=r.text;ap.disabled=!r.any};
-    ap.onclick=()=>{if(!p)return;const m=apply(p);close();render();snack(m)}})}
+    tx.oninput=()=>{p=parse(tx.value);const r=preview(p);pv.textContent=r.text;ap.disabled=!r.any;el.querySelector('#rotl').hidden=!p.stacks.length;el.querySelector('#rott').textContent='Use as rotation: '+p.stacks.map((x,i)=>SL(i)+' = '+x.name).join(', ')};
+    ap.onclick=()=>{if(!p)return;p.rotate=el.querySelector('#rotc').checked;const m=apply(p);close();render();snack(m)}})}
 
 /* shell */
-function sheet(html,bind,onClose){const s=document.createElement('div');s.className='scrim';s.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;document.body.appendChild(s);
-  const close=()=>{if(!s.isConnected)return;s.remove();onClose&&onClose()};s.addEventListener('click',e=>{if(e.target===s)close()});bind&&bind(s.firstElementChild,close);return close}
+let silent=0,needPush=0;
+function navPush(){if(silent>0){needPush++;return}try{history.pushState({ss:Date.now()},'')}catch(e){}}
+function navPop(){if(history.state&&history.state.ss){silent++;try{history.back()}catch(e){silent--}}}
+function sheet(html,bind,onClose){const s=document.createElement('div');s.className='scrim';s.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;document.body.appendChild(s);navPush();
+  const close=fromBack=>{if(!s.isConnected)return;s.remove();if(fromBack!==true)navPop();onClose&&onClose()};s._close=close;s.addEventListener('click',e=>{if(e.target===s)close()});bind&&bind(s.firstElementChild,close);return close}
 let snT;
 function snack(msg){const o=$('.snack');if(o)o.remove();const d=document.createElement('div');d.className='snack';d.textContent=msg;document.body.appendChild(d);clearTimeout(snT);snT=setTimeout(()=>d.remove(),3500)}
 function doUndo(){const u=UNDO.pop();if(!u)return;saveUndo();const old=S.sessions;S.plan=u.plan;S.sessions=u.sessions;justDone=null;previewQ=null;normalize();savePlan();
@@ -421,7 +441,7 @@ function render(){document.querySelectorAll('nav button').forEach(b=>b.classList
   if(!S.plan&&status==='wait'){m.innerHTML='<p class="empty">Loading…</p>';return}ensurePlan();if(normalize())savePlan();
   m.innerHTML=(view==='today'?today_():view==='plan'?plan_():hist_())+(UNDO.length?`<button class="ghost undo" id="undo">Undo: ${esc(UNDO.at(-1).label)}</button>`:'')}
 $('#main').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.pick){pick=d.pick;previewQ=null;justDone=null;render()}
+  if(d.pick){pick=+d.pick;previewQ=null;justDone=null;render()}
   else if(d.adj)adjust(d.adj,+d.n);
   else if(b.id==='doneset')logSet(null);
   else if(d.f)logSet(d.f);
@@ -430,16 +450,24 @@ $('#main').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   else if(b.id==='undo')doUndo();
   else if(d.hm){histMode=d.hm;render()}
   else if(d.pm){const p=S.plan;p.pri=p.pri||PRI0.slice();p.pri=p.pri.includes(d.pm)?p.pri.filter(x=>x!==d.pm):[...p.pri,d.pm];savePlan();render()}
-  else if(d.w){openW=openW===d.w?null:d.w;render()}
+  else if(d.w){if(openW===d.w){openW=null;navPop()}else{if(!openW)navPush();openW=d.w}render()}
   else if(d.delw)delWorkout(d.delw);
   else if(d.it){const i=d.it.indexOf('|');exSheet(d.it.slice(0,i),d.it.slice(i+1))}
   else if(d.add)addSheet(d.add);
+  else if(d.slot)slotSheet(+d.slot);
+  else if(b.id==='addslot')addSlot();
   else if(d.st)stackSheet(d.st);
   else if(b.id==='addst')addStack();
   else if(b.id==='paste')pasteSheet();
   else if(b.id==='copy')copyExport();
-  else if(d.h){openHist=openHist===d.h?null:d.h;render()}});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;wOrder=null;render();scrollTo(0,0)});
+  else if(d.h){if(openHist===d.h){openHist=null;navPop()}else{if(!openHist)navPush();openHist=d.h}render()}});
+function setView(v){if(v===view)return;if(openW||openHist){openW=openHist=null;navPop()}if(view==='today'&&v!=='today')navPush();else if(v==='today'&&view!=='today')navPop();view=v;wOrder=null;render();scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+addEventListener('popstate',()=>{if(silent>0){silent--;if(!silent&&needPush){const n=needPush;needPush=0;for(let i=0;i<n;i++)navPush()}return}
+  const sc=[...document.querySelectorAll('.scrim')].pop();if(sc&&sc._close){sc._close(true);return}
+  if(openW||openHist){openW=openHist=null;render();return}
+  if(view!=='today'){view='today';wOrder=null;render();scrollTo(0,0);return}
+  if(pick!=null){pick=null;previewQ=null;render()}});
 setStatus('local');render();
 
 (async()=>{
