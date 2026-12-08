@@ -1,4 +1,4 @@
-const C='setstack-v4',FILES=['./','index.html','manifest.json','seed.json','icon-192.png','icon-512.png'];
+const C='setstack-v5',FILES=['./','index.html','manifest.json','seed.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;

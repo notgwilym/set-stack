@@ -71,10 +71,10 @@ h3.lab{font-size:14px;color:var(--mute);font-weight:600;margin:22px 2px 2px}
 .shead span{color:var(--mute);font-size:14px}
 .addrow{color:var(--mute);font-weight:600;padding:0 2px}
 .bar{display:flex;gap:10px;margin:6px 0 16px;flex-wrap:wrap}
-.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;margin:6px 0 16px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:4px 0 12px}
 .m{display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font-size:15px}
-.m{position:relative;width:100%;text-align:left;min-height:40px}.m.pri span:first-child{font-weight:700}
-.cons{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px;margin:6px 0 16px}.cons .bar2{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.cons .bar2 i{display:block;height:100%;background:var(--ink);border-radius:4px}.cons .v{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.wn{font-variant-numeric:tabular-nums;color:var(--mute)}.wn small{font-size:12px}.m.hit .wn{color:var(--ink);font-weight:600}.wb{position:absolute;left:0;bottom:-1px;height:2px;background:var(--ink)}
+.m{position:relative;width:100%;text-align:left;min-height:36px;height:36px;padding:0 2px}.m span:first-child{font-size:14px;line-height:1;transition:font-size .15s}.m.pri span:first-child{font-size:17px;font-weight:600}
+.cons{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin:4px 0 8px}.cons .bar2{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.cons .bar2.cur{height:16px;border-radius:6px}.cons span.cur{font-weight:600}.cons .bar2 i{display:block;height:100%;background:var(--ink);border-radius:4px}.cons .v{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.wn{font-variant-numeric:tabular-nums;color:var(--mute)}.wn small{font-size:12px}.m.hit .wn{color:var(--ink);font-weight:600}.wb{position:absolute;left:0;bottom:-1px;height:2px;background:var(--ink)}
 .hlist b{font-weight:600}
 .dots{display:inline-flex;gap:5px}.dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--mute)}.dots i.f{background:var(--ink);border-color:var(--ink)}
 .spark{width:72px;height:26px;flex:none}
@@ -124,7 +124,7 @@ const LS='setstack.v2';
 let S={plan:null,sessions:{}};
 try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.sessions)S=c}catch(e){}
 const L0=JSON.parse(JSON.stringify(S));
-let view='today',histMode='workouts',openW=null,previewQ=null,pick=null,openHist=null,DB=null,justDone=null,status='local';
+let wOrder=null,view='today',histMode='workouts',openW=null,previewQ=null,pick=null,openHist=null,DB=null,justDone=null,status='local';
 const V={};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -302,7 +302,7 @@ function consistency(){
   for(let y=now.getFullYear(),m=now.getMonth();y>first[0]||(y===first[0]&&m>=first[1]-1);m--){if(m<0){m=11;y--;if(y<first[0])break}
     const key=y+'-'+pad(m+1),ss=done.filter(s=>s.date.startsWith(key)),dim=new Date(y,m+1,0).getDate(),days=(y===now.getFullYear()&&m===now.getMonth())?now.getDate():dim,wks=days/7;
     out.push({lab:MON[m]+' '+String(y).slice(2),spw:ss.length/wks,setw:ss.reduce((a,s)=>a+s.sets.length,0)/wks})}
-  return `<h3 class="lab">Consistency</h3><div class="cons">${out.slice(0,12).map(o=>`<span>${o.lab}</span><span class="bar2"><i style="width:${Math.min(100,o.spw/2*100)}%"></i></span><span class="v">${o.spw.toFixed(1)}/wk · ${Math.round(o.setw)} sets/wk</span>`).join('')}</div>`}
+  return `<h3 class="lab">Consistency</h3><div class="cons">${out.slice(0,6).map((o,i)=>`<span class="${i?'':'cur'}">${o.lab}</span><span class="bar2 ${i?'':'cur'}"><i style="width:${Math.min(100,o.spw/2*100)}%"></i></span><span class="v">${o.spw.toFixed(1)}/wk · ${Math.round(o.setw)} sets/wk</span>`).join('')}</div>`}
 function delWorkout(id){const s=S.sessions[id];if(!s)return;snap('Delete workout '+nice(s.date));delete S.sessions[id];saveSess(id);openW=null;render()}
 function byEx(s){const o=[];s.sets.forEach(([ex,w,r])=>{let g=o.find(x=>x.ex===ex);if(!g)o.push(g={ex,sets:[]});g.sets.push([ex,w,r])});return o}
 function exHist(){const m={};sess().forEach(s=>{const by={};s.sets.forEach(([ex,w,r])=>(by[ex]=by[ex]||[]).push([ex,w,r]));
@@ -313,18 +313,19 @@ function spark(pts){if(pts.length<2)return '<svg class="spark"></svg>';const W=7
 function hist_(){
   const wk=weekSets(),FEEL={up:'2+ left',hold:'0–1 left',down:'missed'};
   const pri=S.plan.pri||PRI0,tg=m=>pri.includes(m)?12:6;
-  const wrows=MUS.map(m=>({m,n:wk[m]||0,t:tg(m)})).sort((a,b)=>(b.t-b.n)/b.t-(a.t-a.n)/a.t||MUS.indexOf(a.m)-MUS.indexOf(b.m));
+const COPY='<button class="primary" id="copy" style="margin-top:22px">Copy log for chatbot</button>';
+  if(!wOrder)wOrder=MUS.map(m=>({m,n:wk[m]||0,t:tg(m)})).sort((a,b)=>(pri.includes(b.m)-pri.includes(a.m))||(b.t-b.n)/b.t-(a.t-a.n)/a.t||MUS.indexOf(a.m)-MUS.indexOf(b.m)).map(x=>x.m);
+  const wrows=wOrder.map(m=>({m,n:wk[m]||0,t:tg(m)}));
   let h=`<h3 class="lab">Sets this week</h3><div class="mgrid">${wrows.map(({m,n,t})=>`<button class="m ${n>=t?'hit':''} ${pri.includes(m)?'pri':''}" data-pm="${m}"><span>${m}</span><span class="wn">${fmt(n)}<small>/${t}</small></span><i class="wb" style="width:${Math.min(100,n/t*100)}%"></i></button>`).join('')}</div>
     ${consistency()}
-    <button class="primary" id="copy">Copy log for chatbot</button>
-    <div class="seg" style="margin-top:20px"><button data-hm="workouts" class="${histMode==='workouts'?'on':''}">Workouts</button><button data-hm="lifts" class="${histMode==='lifts'?'on':''}">Lifts</button></div>`;
+    <div class="seg" style="margin-top:16px"><button data-hm="workouts" class="${histMode==='workouts'?'on':''}">Workouts</button><button data-hm="lifts" class="${histMode==='lifts'?'on':''}">Lifts</button></div>`;
   if(histMode==='workouts'){
     const list=sess().filter(s=>s.sets.length||s.note).reverse();
-    if(!list.length)return h+'<p class="empty">Nothing logged yet.</p>';
+    if(!list.length)return h+'<p class="empty">Nothing logged yet.</p>'+COPY;
     return h+list.map(s=>{const st=stackOf(s.stack),g=byEx(s),mins=s.t1&&s.t0?Math.round((s.t1-s.t0)/60000):0;
       let r=`<button class="row" data-w="${esc(s.id)}"><span>${nice(s.date)}${st?' · '+esc(st.name):''}${s.open?' · in progress':''}<small>${g.length} exercise${g.length===1?'':'s'} · ${s.sets.length} sets${mins?' · '+mins+' min':''}</small></span></button>`;
       if(openW===s.id)r+=`<div class="hlist">${s.note?`<div><small>${esc(s.note)}</small></div>`:''}${g.map(x=>{const f=(s.feel||{})[x.ex],n=(s.notes||{})[x.ex];return `<div><b>${esc(X(x.ex).name)}</b><br>${setsTxt(x.sets)}${f?' · '+FEEL[f]:''}${n?`<br><small>${esc(n)}</small>`:''}</div>`}).join('')}<div class="acts"><button class="ghost danger" data-delw="${esc(s.id)}">Delete workout</button></div></div>`;
-      return r}).join('');
+      return r}).join('')+COPY;
   }
   const H=exHist(),rows=Object.entries(H).sort((a,b)=>a[1].at(-1).s.id<b[1].at(-1).s.id?1:-1);
   if(!rows.length)h+='<p class="empty">Nothing logged yet.</p>';
@@ -332,7 +333,7 @@ function hist_(){
     let r=`<button class="row hrow" data-h="${esc(ex)}"><span>${esc(e.name)}<small>${pts.length} session${pts.length>1?'s':''} · last ${nice(pts.at(-1).s.date)}</small></span><span class="r"><span>${a===b?fmt(b):fmt(a)+' → '+fmt(b)} kg</span>${spark(pts.map(p=>p.top))}</span></button>`;
     if(openHist===ex)r+=`<div class="hlist">${pts.slice().reverse().map(p=>{const n=(p.s.notes||{})[ex],f=(p.s.feel||{})[ex];return `<div>${nice(p.s.date)} · ${setsTxt(p.arr)}${f?` · ${FEEL[f]}`:''}${n?`<br><small>${esc(n)}</small>`:''}</div>`}).join('')}</div>`;
     return r}).join('');
-  return h;
+  return h+COPY;
 }
 
 /* chatbot export and import */
@@ -438,7 +439,7 @@ $('#main').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   else if(b.id==='paste')pasteSheet();
   else if(b.id==='copy')copyExport();
   else if(d.h){openHist=openHist===d.h?null:d.h;render()}});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;wOrder=null;render();scrollTo(0,0)});
 setStatus('local');render();
 
 (async()=>{
