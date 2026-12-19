@@ -652,12 +652,13 @@ addEventListener('resize',()=>{if(view==='H')renderHist(false)});
 function openSheet(){const sh=$('#sheet');let armed=false;sh.innerHTML='<div class="arow" style="border:0"><span style="font-size:19px">Tuning, archive and settings</span><button class="chip" id="shClose">Close</button></div>'+
   '<div class="row" style="justify-content:flex-start"><button class="chip" id="shCopy">Copy all settings</button><button class="chip" id="shDef">Default settings</button></div><textarea id="shOut" hidden rows="5" style="width:100%;font:12px monospace;text-transform:none"></textarea>'+
   '<details><summary style="font-size:15px;padding:6px 0">Tuning</summary>'+DEFS.map(d=>'<label class="sl"><span>'+d[1]+'</span><input type="range" id="cf_'+d[0]+'" min="'+d[2]+'" max="'+d[3]+'" step="'+d[4]+'" value="'+CFG[d[0]]+'"><output id="co_'+d[0]+'">'+CFG[d[0]]+'</output></label>').join('')+'</details>'+
-  '<h3>Data</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shExp">Copy all data</button><button class="chip" id="shImp">Paste data</button></div><textarea id="shData" hidden rows="4" style="width:100%;font:12px monospace;text-transform:none" placeholder="Paste copied data here"></textarea><button class="chip" id="shLoad" hidden>Replace everything with this</button>'+
+  '<h3>Data</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shExp">Copy all data</button><button class="chip" id="shImp">Paste data</button><button class="chip" id="shRel">Reload app</button></div><textarea id="shData" hidden rows="4" style="width:100%;font:12px monospace;text-transform:none" placeholder="Paste copied data here"></textarea><button class="chip" id="shLoad" hidden>Replace everything with this</button>'+
   '<h3>Day</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shDay">New day</button><button class="chip" id="shWipe">Reset all tasks</button></div><h3>Done ('+archive.length+')</h3>'+
   (archive.slice(0,30).map((a,i)=>'<div class="arow"><span>'+esc(a.text)+'</span><button class="chip" data-un="'+i+'">Restore</button></div>').join('')||'<p style="margin:0;color:#9a9a9a">Nothing completed yet.</p>');sh.classList.add('open');
   const refresh=()=>{applyCfg();if(X)renderB(true)};DEFS.forEach(d=>{$('#cf_'+d[0]).oninput=e=>{CFG[d[0]]=+e.target.value;$('#co_'+d[0]).textContent=CFG[d[0]];refresh()}});
   $('#shCopy').onclick=async e=>{const txt=JSON.stringify(CFG,null,1);try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch(x){const o=$('#shOut');o.hidden=false;o.value=txt;o.focus();o.select();e.target.textContent='Select and copy below'}};
   $('#shExp').onclick=async e=>{const txt=JSON.stringify({stackdesk:1,full:localStorage.getItem(LS),days:localStorage.getItem(DK)});try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch(x){const o=$('#shData');o.hidden=false;o.value=txt;o.select();e.target.textContent='Select and copy below'}};
+  $('#shRel').onclick=()=>{(window.caches?caches.keys().then(ks=>Promise.all(ks.filter(x=>x.startsWith('stackdesk-')).map(x=>caches.delete(x)))):Promise.resolve()).then(()=>location.reload())};
   $('#shImp').onclick=()=>{$('#shData').hidden=false;$('#shLoad').hidden=false;$('#shData').focus()};
   $('#shLoad').onclick=e=>{try{const d=JSON.parse($('#shData').value);if(!d.stackdesk)throw 0;if(d.full)localStorage.setItem(LS,d.full);if(d.days)localStorage.setItem(DK,d.days);location.reload()}catch(x){e.target.textContent='Not Stack Desk data'}};
   $('#shDef').onclick=()=>{DEFS.forEach(d=>CFG[d[0]]=d[5]);refresh();openSheet()};
@@ -673,7 +674,11 @@ $('#newT').onclick=()=>{const t=T('');today.roots.push(t);if(view!=='B')go('B',t
     const drop=new Set(d.drop||[]),inS=new Set((d.s||[]).map(r=>r.name));today.roots=d.t.map(r=>clone(r,nid));shelfX.roots=(d.s||[]).map(r=>clone(r,sid)).concat(shelfX.roots.filter(r=>!inS.has(r.name)&&!drop.has(r.name)));
     if(old.length)shelfX.roots.push({id:sid(),stk:true,name:'Before the import',col:'#9a9a9a',repeat:'none',start:'',kind:'stack',items:old.map(it=>clone(it,sid))});
     focusId=null;save();say='Plan imported.'}catch(e){say='That import link was damaged.'}})();
-if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}
+if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
+/* updates: a home-screen app may never reload by itself, so compare the build with the server's whenever the app comes to the front */
+const BUILD='20261219100418';function checkUpdate(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v||v===BUILD)return;let k='';try{k=sessionStorage.getItem('sdReload')}catch(e){}if(k===v)return;try{sessionStorage.setItem('sdReload',v)}catch(e){}
+  (window.caches?caches.keys().then(ks=>Promise.all(ks.filter(x=>x.startsWith('stackdesk-')).map(x=>caches.delete(x)))):Promise.resolve()).then(()=>location.reload())}).catch(()=>{})}
+setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 applyCfg();setCtx('B');live(false);go({'#shelf':'C','#days':'H'}[location.hash]||'B',true);if(location.hash==='#today'){sp=1;applyMorph(1);clearMorph();live(true)}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(X)renderB(true)});
 addEventListener('resize',()=>{if(kb){keepAbove();return}if(X)renderB(true)});
