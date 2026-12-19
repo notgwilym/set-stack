@@ -668,8 +668,8 @@ $('#shelfBtn').onclick=()=>go(view==='C'?'B':'C');
 $('#newT').onclick=()=>{const t=T('');today.roots.push(t);if(view!=='B')go('B',true);else renderB(true);const fin=()=>{focus(t.id);const c=el(t.id);if(c)c.scrollIntoView({block:'center'});placeTab(false);edit(t.id)};if(sp<1)stkTo(1,0,fin);else fin()};
 (()=>{const h=location.hash;if(!h.startsWith('#import='))return;history.replaceState(null,'',location.pathname);
   try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(8).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-    const seed=today.roots.length===3&&today.roots[2].text==='Renew railcard',old=seed?[]:today.roots.flatMap(r=>r.stk?r.items:[r]);
-    const ids=new Set(shelfX.roots.map(r=>r.name));today.roots=d.t.map(r=>clone(r,nid));shelfX.roots=(d.s||[]).filter(r=>!ids.has(r.name)).map(r=>clone(r,sid)).concat(shelfX.roots);
+    const seed=today.roots.length===3&&today.roots[2].text==='Renew railcard',old=seed?[]:today.roots.filter(r=>!(r.stk&&(d.drop||[]).includes(r.name))).flatMap(r=>r.stk?r.items:[r]);
+    const drop=new Set(d.drop||[]),inS=new Set((d.s||[]).map(r=>r.name));today.roots=d.t.map(r=>clone(r,nid));shelfX.roots=(d.s||[]).map(r=>clone(r,sid)).concat(shelfX.roots.filter(r=>!inS.has(r.name)&&!drop.has(r.name)));
     if(old.length)shelfX.roots.push({id:sid(),stk:true,name:'Before the import',col:'#9a9a9a',repeat:'none',start:'',kind:'stack',items:old.map(it=>clone(it,sid))});
     focusId=null;save();say='Plan imported.'}catch(e){say='That import link was damaged.'}})();
 if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}
