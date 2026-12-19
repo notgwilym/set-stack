@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Stack Desk</title>
 <link rel="manifest" href="manifest.json">
@@ -15,7 +16,7 @@
   --hand:"Oliver","Patrick Hand","Comic Sans MS",cursive; color-scheme:only light}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:#15171a;overscroll-behavior:none;overflow:hidden}
+html,body{height:100%;margin:0;background:#fff;overscroll-behavior:none;overflow:hidden}
 body{font-family:var(--hand);color:var(--ink);-webkit-user-select:none;user-select:none;text-transform:uppercase;letter-spacing:.09em;-webkit-text-stroke:.5px currentColor}
 button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;-webkit-text-stroke:inherit}
 #app{position:relative;height:100%;max-width:480px;margin:0 auto;background:var(--paper);overflow:hidden;touch-action:none}
@@ -434,10 +435,10 @@ function bindBench(be){let mode=null,dm=null,c=null,sx=0,sy=0,py=0,lx=0,ly=0,lt=
   be.addEventListener('pointerdown',e=>{if(mode||e.target.closest('button,input'))return;c=e.target.closest('.cb');tabEl=e.target.closest('[data-tab]');sx=lx=e.clientX;sy=py=ly=e.clientY;pid=e.pointerId;vx=vy=0;mv=0;t0=lt=performance.now();try{be.setPointerCapture(pid)}catch(x){}
     if(e.target.closest('#ptab')&&focusId){c=el(focusId);mode='pull';g=null;tabGlide=true;saveText();$('.tx',c).contentEditable='false';e.preventDefault();return}
     if(main&&stopSp&&((spT===1&&sp>.8)||(spT===0&&sp<.2))){stopSp();stopSp=null;sp=spT;applyMorph(sp);if(sp===1){clearMorph();live(true)}c=e.target.closest('.cb')}
-    if(main&&sp<1){if(stopSp){stopSp();stopSp=null}mode='desk';dm=null;sp0=sp;if(c)c=$('.cb',B);clearTimeout(hT);hArm=false;if(c&&sp0<.05)hT=setTimeout(()=>{if(mode==='desk'&&!dm){dm='hold';vib(14);c.animate([{scale:1},{scale:1.06},{scale:1.035}],{duration:220,easing:'cubic-bezier(.3,1.8,.5,1)',fill:'forwards'});const h=$('#dTop');h._hold=1;h.textContent=DD.act?'↓ end sprint':'↑ sprint'}},CFG.hold);return}
+    if(main&&sp<1){if(stopSp){stopSp();stopSp=null}mode='desk';dm=null;navCatch(0);sp0=sp;if(c)c=$('.cb',B);clearTimeout(hT);hArm=false;if(c&&sp0<.05)hT=setTimeout(()=>{if(mode==='desk'&&!dm){dm='hold';vib(14);c.animate([{scale:1},{scale:1.06},{scale:1.035}],{duration:220,easing:'cubic-bezier(.3,1.8,.5,1)',fill:'forwards'});const h=$('#dTop');h._hold=1;h.textContent=DD.act?'↓ end sprint':'↑ sprint'}},CFG.hold);return}
     mode='tap';if(c&&!$('.tx',c).isContentEditable)requestAnimationFrame(shake)});
   be.addEventListener('pointermove',e=>{if(!mode)return;const dx=e.clientX-sx,dy=e.clientY-sy,n=performance.now(),dt=n-lt;py=e.clientY;mv=Math.max(mv,Math.abs(dx),Math.abs(dy));if(dt>4){vx=.6*(e.clientX-lx)/dt+.4*vx;vy=.6*(e.clientY-ly)/dt+.4*vy;lx=e.clientX;ly=e.clientY;lt=n}
-    if(mode==='desk'){if(dm==='hold'){c.style.translate='0 '+(dy<0?dy*.5:dy*.35).toFixed(1)+'px';const w=DD.act?dy>70:dy<-70;if(w!==hArm){hArm=w;vib(w?18:6)}return}if(!dm){if(Math.abs(dx)>8||Math.abs(dy)>8)clearTimeout(hT);if(c&&sp0<.05&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){clearTimeout(hT);dm='sw';sw={x:0}}else if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){dm='none'}else if(Math.abs(dy)>8)dm=(dy<0||sp0>.05)?'unfold':'inbox';else return}
+    if(mode==='desk'){if(dm==='hold'){c.style.translate='0 '+(dy<0?dy*.5:dy*.35).toFixed(1)+'px';const w=DD.act?dy>70:dy<-70;if(w!==hArm){hArm=w;vib(w?18:6)}return}if(!dm){if(Math.abs(dx)>8||Math.abs(dy)>8)clearTimeout(hT);if(c&&sp0<.05&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){clearTimeout(hT);dm='sw';sw={x:0}}else if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){dm='none'}else if(Math.abs(dy)>8){dm=(dy<0||sp0>.05)?'unfold':'inbox';if(dm==='unfold'&&navY)navTo(0)}else return}
       if(dm==='sw')swMove(dx);else if(dm==='unfold'&&M)setSp(Math.max(0,Math.min(1.03,sp0-dy/M.d0)));else if(dm==='inbox')navSet('B',dy);return}
     if(mode==='tap'){if(c&&focusId&&c.dataset.id===focusId&&!$('.tx',c).isContentEditable&&mv>6){c.style.transform='';lift();return}
       if(c&&!focusId&&!X.shelf&&sp<1&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){mode='swipe';c.style.transform='';sw={x:0}}
@@ -507,12 +508,15 @@ function save(){try{localStorage.setItem(LS,JSON.stringify({t:today.roots,s:shel
 const count=()=>today.roots.reduce((n,r)=>n+(r.stk?r.items.reduce((a,i)=>a+(i.grp?i.items.length:1),0):r.grp?r.items.length:1),0);
 function renderHints(){const k=count(),h=$('#dTop'),q=sprintHint();if(!h._hold)h.textContent=q.t;h.style.color=DD.act?DD.act.col:'';$('#dBot').innerHTML=k>1?'&uarr; '+(k-1)+' more':''}
 const ORD={H:-1,B:0};let navOff=0,navFrom=null;
-function navSet(from,dy){const hb=$('#bB').offsetHeight;if(navFrom!==from){navFrom=from;if(from==='B')renderHist(true)}
-  navOff=from==='B'?Math.max(0,dy<hb?dy:hb+(dy-hb)*.3):Math.min(0,dy);$('#bB').style.transition=$('#bH').style.transition='none';
-  $('#bB').style.transform='translateY('+((from==='B'?0:hb*1.02)+navOff).toFixed(1)+'px)';$('#bH').style.transform='translateY('+((from==='B'?-hb*1.02:0)+navOff).toFixed(1)+'px)'}
-function navEnd(from,vy){const hb=$('#bB').offsetHeight;$('#bB').style.transition=$('#bH').style.transition='';const k=from==='B'?(navOff>hb*.2||(vy>.45&&navOff>24)):(navOff<-hb*.2||(vy<-.45&&navOff<-24));navOff=0;navFrom=null;go(k?(from==='B'?'H':'B'):from,!k)}
+let navY=0,navY0=0,stopNav=null;
+function navApply(y){navY=y;const hb=$('#bB').offsetHeight*1.02;$('#bB').style.transform='translate3d(0,'+(y*hb).toFixed(1)+'px,0)';$('#bH').style.transform='translate3d(0,'+((y-1)*hb).toFixed(1)+'px,0)'}
+function navSet(from,dy){if(navFrom===null){navFrom=from;if(stopNav){stopNav();stopNav=null}navY0=navY;if(!histFresh())renderHist(true)}const hb=$('#bB').offsetHeight*1.02;let y=navY0+dy/hb;if(y>1)y=1+(y-1)*.25;if(y<0)y*=.25;navApply(y)}
+function navEnd(from,vy){navFrom=null;const st=Math.round(navY0),t=st===0?(navY>.2||(vy>.45&&navY>.03)?1:0):(navY<.8||(vy<-.45&&navY<.97)?0:1),hb=$('#bB').offsetHeight*1.02;go(t?'H':'B',t===st,vy*1000/hb)}
+function navTo(t,v0){if(stopNav)stopNav();['bB','bH'].forEach(k=>$('#'+k).style.transition='none');if(Math.abs(navY-t)<.001&&!v0){navApply(t);return}stopNav=spring({from:navY,to:t,v0:v0||0,k:260,c:30,eps:.001,on:navApply,done:()=>{stopNav=null;navApply(t)}})}
+/* a touch while the spring is nearly home finishes it; otherwise the touch takes hold of the moving page */
+function navCatch(home){if(!stopNav)return false;stopNav();stopNav=null;if(Math.abs(navY-home)<.15){navApply(home);return false}return true}
 function go(v,quiet){if(focusId&&X){saveText();focusId=null;renderB(true)}view=v;$('#ptab').classList.remove('on','glide');
-  if(v!=='C')['H','B'].forEach(k=>$('#b'+k).style.transform='translateY('+((ORD[k]-ORD[v])*102)+'%)');$('#bC').style.transform=v==='C'?'none':'translateX(102%)';
+  if(v!=='C')navTo(v==='H'?1:0,arguments[2]||0);$('#bC').style.transform=v==='C'?'none':'translateX(102%)';
   ['H','B','C'].forEach(k=>$('#b'+k).classList.toggle('on',k===v));if(v==='H'&&sp<1){if(stopSp){stopSp();stopSp=null}sp=0;applyMorph(0);live(false)}if(v==='B'||v==='C')setCtx(v);if(v==='H'&&!histFresh())renderHist(true);$('#shelfBtn').setAttribute('aria-pressed',v==='C');if(!quiet)vib(8)}
 /* completion: the card slides out to the right from under its letters; the letters become balloons */
 function completeTask(id,cardEl,s){const f=find(id,today);if(!f)return;const A=$('#app').getBoundingClientRect(),x0=s?s.x:0,L0=(s&&s.L)||detach(cardEl,0),text=f.t.text;
@@ -633,7 +637,7 @@ let ringDrag=null;
   be.addEventListener('pointerdown',e=>{if(m||e.target.closest('button'))return;sx=e.clientX;sy=ly=e.clientY;lt=t0=performance.now();vy=0;pid=e.pointerId;tgt=e.target;try{be.setPointerCapture(pid)}catch(x){}
     const h=e.target.closest('[data-h]');if(h){const[i,k]=h.dataset.h.split(':');ringDrag={i:+i,k};m='h';vib(8);return}
     if(ringGeo&&ringGeo.ds===d0(Date.now())&&e.target.closest('#hRing')){const r=$('#hRing svg').getBoundingClientRect(),dd=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(dd<ringGeo.F.R-ringGeo.w){m='tap';holdT=setTimeout(()=>{const T0=d0(Date.now());DD.sl=DD.sl.filter(x=>!(x.e>T0&&x.e<=addD(T0,1)));DD.noGuess=T0;saveD();m=null;vib([20,40,20]);say='Last night cleared.';status();renderHist(true)},650);return}}
-    m='tap'});
+    m=navCatch(1)?'nav':'tap'});
   be.addEventListener('pointermove',e=>{if(!m)return;const dx=e.clientX-sx,dy=e.clientY-sy,n=performance.now();if(n-lt>4){vy=.6*(e.clientY-ly)/(n-lt)+.4*vy;ly=e.clientY;lt=n}
     if(m==='h'){const x=DD.sl[ringDrag.i],q=tOf(e),v=ringGeo.ds+q.t,lim=ringGeo.ds===d0(Date.now())?Date.now():Infinity;if(ringDrag.k==='s'){let w=v;if(w>x.e-30*60e3)w-=24*HR;if(x.e-w>=30*60e3&&x.e-w<=16*HR)x.s=w}else{let w=v;if(w<x.s+30*60e3)w+=24*HR;if(w-x.s>=30*60e3&&w-x.s<=16*HR&&w<=lim&&w>ringGeo.ds)x.e=w}x.ok=true;
       const S=src(),G=ringSVG(ringGeo.ds,S,ringGeo.size,true,false),old=$('#hRing svg');old.outerHTML=G.svg;return}
@@ -676,7 +680,7 @@ $('#newT').onclick=()=>{const t=T('');today.roots.push(t);if(view!=='B')go('B',t
     focusId=null;save();say='Plan imported.'}catch(e){say='That import link was damaged.'}})();
 if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
 /* updates: a home-screen app may never reload by itself, so compare the build with the server's whenever the app comes to the front */
-const BUILD='20261219100418';function checkUpdate(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v||v===BUILD)return;let k='';try{k=sessionStorage.getItem('sdReload')}catch(e){}if(k===v)return;try{sessionStorage.setItem('sdReload',v)}catch(e){}
+const BUILD='20261219101814';function checkUpdate(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v||v===BUILD)return;let k='';try{k=sessionStorage.getItem('sdReload')}catch(e){}if(k===v)return;try{sessionStorage.setItem('sdReload',v)}catch(e){}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.filter(x=>x.startsWith('stackdesk-')).map(x=>caches.delete(x)))):Promise.resolve()).then(()=>location.reload())}).catch(()=>{})}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 applyCfg();setCtx('B');live(false);go({'#shelf':'C','#days':'H'}[location.hash]||'B',true);if(location.hash==='#today'){sp=1;applyMorph(1);clearMorph();live(true)}
