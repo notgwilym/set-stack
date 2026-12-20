@@ -201,6 +201,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;background:#fff;borde
 .hcell.sel{background:#f7f1e3}
 .hcell b{font-weight:400;font-size:10px;color:#b5a684;-webkit-text-stroke:0;letter-spacing:.06em;margin-top:1px}
 .hfoot{flex:none;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#b5a684;-webkit-text-stroke:0;text-transform:none;letter-spacing:.03em;padding:5px 2px 0;min-height:22px}
+#delB{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:52% 48% 50% 50%/56% 52% 48% 44%;background:#e0262d;z-index:60;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:center;transform-origin:50% 50%;will-change:transform}
+#delB b{color:#fff;font-weight:400;font-size:34px;line-height:1;margin-top:-3px;opacity:0;transition:opacity .12s}
+#delB.on b{opacity:1}
 #sline{position:absolute;left:0;top:0;height:3px;background:var(--coral);z-index:45;transform-origin:0 50%;width:100%;transform:scaleX(0);transition:transform .9s linear;pointer-events:none}
 .dhint.t.hot{color:var(--coral)}
 .hd{stroke-dasharray:1 1;stroke-dashoffset:1;animation:hdraw .7s cubic-bezier(.3,.9,.3,1) var(--d,0ms) forwards}
@@ -214,9 +217,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;background:#fff;borde
 
   <section class="bench" id="bH"><div class="hwrap"><div class="hring" id="hRing"></div><div class="hspr" id="hSpr"></div><div class="hgrid" id="hGrid"></div><span id="hNote" hidden></span></div></section>
   <section class="bench" id="bI" style="display:none"><div class="scr"><div class="row top"><button class="chip" id="calBtn">Plug in calendar</button></div><div class="stat" id="inNote" style="padding:0 16px"></div><div id="stageI" class="stage"></div></div></section>
-  <section class="bench on" id="bB"><div class="dover"><div class="dhint t" id="dTop"></div><div class="dhint b" id="dBot"></div></div><div class="scr"><div class="row top"><button class="chip" id="newDay">Start today</button><button class="chip" id="newTom">Plan tomorrow</button><button class="chip" id="saveB">Save to shelf</button></div><div id="stageB" class="stage"></div></div></section>
+  <section class="bench on" id="bB"><div class="dover"><div class="dhint t" id="dTop"></div><div class="dhint b" id="dBot"></div></div><div class="scr"><div class="row top"></div><div id="stageB" class="stage"></div></div></section>
   <section class="bench" id="bC"><div class="scr"><div class="row top"><button class="chip" id="newStack">+ New stack</button></div><div id="stageC" class="stage shelf"></div></div></section>
-  <div id="sline"></div><div id="fx"></div><div id="lab"></div><div id="ptab"><em></em><b></b><u></u></div>
+  <div id="sline"></div><div id="delB"><b>&times;</b></div><div id="fx"></div><div id="lab"></div><div id="ptab"><em></em><b></b><u></u></div>
   <div id="sheet"></div>
   <div id="bar"><div class="stat" id="statB"></div>
     <div class="row nav" style="justify-content:space-between"><button class="navb" id="more" aria-label="Archive and settings">&middot;&middot;&middot;</button><button class="chip" id="shelfBtn" aria-pressed="false" style="flex:none">Shelf</button><button class="go" id="newT" aria-label="New task">+</button></div></div>
@@ -236,7 +239,7 @@ const DEFS=[['swFollow','Swipe: card follows finger',.5,1,.05,.92],['swCommit','
  ['unfoldK','Desk and Today: spring stiffness',60,420,10,240],['unfoldC','Desk and Today: damping',8,44,1,27],['unfoldCommit','Desk and Today: commit point',.05,.6,.01,.2],['pileUp','Desk: pile height from bottom (px)',200,460,5,300],
  ['panelBounce','Inbox and Shelf panels: bounce',1,1.4,.02,1.04],['shelfBounce','Shelf stack opening: bounce',1,1.7,.02,1.1],['blur','Focus blur (px)',0,6,.25,2.5],['swell','Focus swell (px)',0,6,.5,3],['wobble','Shape wobble',0,2,.05,.4],['bulge','Shape side bulge',0,5,.1,2.2],
  ['balMin','Balloon smallest radius',8,24,1,14],['balMax','Balloon largest radius',18,48,1,36],['balStiff','Balloon spring stiffness',40,200,5,95],['balDamp','Balloon damping',4,20,.5,10.5],['inflate','Balloon inflate snap',100,420,10,240],
- ['popMin','Balloon first pop (s)',.4,2.5,.05,1.15],['popSpread','Balloon pop spread (s)',0,2,.05,.8],['goo','Goo blur',0,10,.5,6],['stackPop','Stack pop delay after last balloon (s)',0,2,.05,.85],['mAlpha','Momentum: weight of each new day',.1,.5,.01,.25]];
+ ['popMin','Balloon first pop (s)',.4,2.5,.05,1.15],['popSpread','Balloon pop spread (s)',0,2,.05,.8],['goo','Goo blur',0,10,.5,6],['stackPop','Stack pop delay after last balloon (s)',0,2,.05,.85],['delPull','Delete: pull distance (px)',40,160,5,85],['mAlpha','Momentum: weight of each new day',.1,.5,.01,.25]];
 const CFG={},CK='stackdesk.cfg.v1';DEFS.forEach(d=>CFG[d[0]]=d[5]);try{Object.assign(CFG,JSON.parse(localStorage.getItem(CK))||{})}catch(e){}
 function applyCfg(){$('#app').style.setProperty('--blur',CFG.blur+'px');const g=$('#goo feGaussianBlur');if(g)g.setAttribute('stdDeviation',CFG.goo);$$('.bench').forEach(b=>b.style.transitionTimingFunction='cubic-bezier(.2,'+CFG.panelBounce+',.35,1)');try{localStorage.setItem(CK,JSON.stringify(CFG))}catch(e){}}
 function spring(o){let x=o.from,v=o.v0||0,t=performance.now(),dead=false;const k=o.k||210,c=o.c||24,e=o.eps||.4;if(matchMedia('(prefers-reduced-motion:reduce)').matches){o.on(o.to);o.done&&o.done();return()=>{}}
@@ -283,9 +286,9 @@ let n0=1,m0=1,focusId=null,pullT=120,say='',B,bench,X,scr;
 const nid=()=>'k'+(n0++),sid=()=>'s'+(m0++),T=t=>({id:nid(),text:t});
 const today={roots:[]},shelfX={shelf:true,open:-1,roots:[]};
 const clone=(it,g)=>it.stk?Object.assign({},it,{id:g(),items:it.items.map(x=>clone(x,g))}):it.grp?{id:g(),grp:true,items:it.items.map(x=>clone(x,g))}:{id:g(),text:it.text};
-function reset(){n0=1;today.roots=[{id:nid(),stk:true,name:'Morning stack',col:'#f56f57',start:'07:30',items:[T('Take morning supplements'),T('Have hot then cold shower'),T('Eat breakfast')]},{id:nid(),stk:true,name:'Work stack',col:'#009542',start:'09:00',items:[T('Do a email check in'),T('Make a coffee')]},T('Renew railcard')];focusId=null;say='Ready.'}
+function reset(){n0=1;today.roots=[];focusId=null;say=''}
 (()=>{const S=t=>({id:sid(),text:t}),st=(name,col,repeat,start,items,kind)=>({id:sid(),stk:true,name,col,repeat,start,kind:kind||'stack',items});
-  shelfX.roots=[st('Morning stack','#f56f57','daily','07:30',[S('Take morning supplements'),{id:sid(),grp:true,items:[S('Hot shower'),S('Cold shower')]},S('Eat breakfast')]),st('Work stack','#009542','weekdays','09:00',[S('Do a email check in'),S('Make a coffee')]),st('Uni','#3b82f6','none','',[S('Read one paper section')]),st('Leaving the flat','#000000','none','',[S('Keys'),S('Wallet'),S('Phone')],'layer')]})();
+  shelfX.roots=[]})();
 /* a layer with fewer than two tasks stops existing; that is the only rule layers have */
 function norm(q){q=q||X;const fix=a=>a.flatMap(it=>it.grp?(it.items.length>1?[it]:it.items):[it]);q.roots=fix(q.roots);q.roots.forEach(r=>{if(r.stk)r.items=fix(r.items)})}
 function find(id,q){const scan=(arr,s)=>{for(let i=0;i<arr.length;i++){const it=arr[i];if(it.id===id)return{arr,i,t:it,g:null,s};if(it.grp)for(let j=0;j<it.items.length;j++)if(it.items[j].id===id)return{arr:it.items,i:j,t:it.items[j],g:it,s};if(it.stk){const r=scan(it.items,it);if(r)return r}}return null};return scan((q||X).roots,null)}
@@ -427,11 +430,11 @@ function bindBench(be){let mode=null,dm=null,c=null,sx=0,sy=0,py=0,lx=0,ly=0,lt=
       if(best&&best!==here&&!(here&&Math.abs(here.y-want)-bd<CFG.slotHyst)){const old=new Map();$$('.cb,.grp,.stk',B).forEach(x=>{if(x!==c)old.set(x,x.getBoundingClientRect().top)});
         best.par.insertBefore(c,best.before);shapes();vib(7);old.forEach((o,x)=>{const d=o-x.getBoundingClientRect().top;if(Math.abs(d)>1)x.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1.1)',composite:'add'})});cur=topOf(c)}}
     vis+=((cur+(want-cur)*CFG.dragFollow)-vis)*CFG.dragEase;c.style.transform='translate3d(0,'+(vis-cur).toFixed(1)+'px,0) scale(1.03) rotate(-1.2deg)';requestAnimationFrame(tick)};
-  const swMove=dx=>{const x=dx>0?dx*CFG.swFollow:-14*(1-Math.exp(dx/60));sw.x=x;c.style.translate=x.toFixed(1)+'px 0';if(x>3&&!sw.L)sw.L=detach(c,x);
+  const swMove=dx=>{const P=CFG.delPull*1.6,x=dx>0?dx*CFG.swFollow:-P*(1-Math.exp(dx/P));if(x<0)delShow(c,cl(-x/CFG.delPull),-x>=CFG.delPull);else delShow(c,0,false);sw.x=x;c.style.translate=x.toFixed(1)+'px 0';if(x>3&&!sw.L)sw.L=detach(c,x);
     if(sw.L){const p=cl(x/CFG.swCommit),n=sw.L.length||1;sw.L.forEach((l,i)=>{const q=cl(p*1.7-i/n*.7);l.lift=q*CFG.liftY;l.el.style.transform='translate3d('+l.x.toFixed(1)+'px,'+(l.y-l.lift).toFixed(1)+'px,0) translate(-50%,-50%) scale('+(1+q*.2).toFixed(3)+')'})}
-    const over=Math.abs(x)>=CFG.swCommit;if(over!==!!sw.over){sw.over=over;vib(over?14:5)}};
+    const over=x>0?x>=CFG.swCommit:-x>=CFG.delPull;if(over!==!!sw.over){sw.over=over;vib(over?(x<0?22:14):5)}};
   const swEnd=()=>{const s=sw,cc=c;sw=null;if(!s||!cc)return;const go=s.x>=CFG.swCommit||(vx>.7&&s.x>36)?1:s.x<=-CFG.swCommit||(vx<-.7&&s.x<-36)?-1:0;
-    if(go>0){completeTask(cc.dataset.id,cc,s);return}reattach(cc,s);{cc.animate([{translate:s.x.toFixed(1)+'px 0'},{translate:'0px 0'}],{duration:240,easing:'cubic-bezier(.2,1.25,.4,1)'});cc.style.translate=''}};
+    if(go>0){delShow(cc,0,false);completeTask(cc.dataset.id,cc,s);return}reattach(cc,s);if(s.x<=-CFG.delPull){delTask(cc,s.x);return}delShow(cc,0,false);{cc.animate([{translate:s.x.toFixed(1)+'px 0'},{translate:'0px 0'}],{duration:240,easing:'cubic-bezier(.2,1.25,.4,1)'});cc.style.translate=''}};
   be.addEventListener('pointerdown',e=>{if(mode||e.target.closest('button,input'))return;c=e.target.closest('.cb');tabEl=e.target.closest('[data-tab]');sx=lx=e.clientX;sy=py=ly=e.clientY;pid=e.pointerId;vx=vy=0;mv=0;t0=lt=performance.now();try{be.setPointerCapture(pid)}catch(x){}
     if(e.target.closest('#ptab')&&focusId){c=el(focusId);mode='pull';g=null;tabGlide=true;saveText();$('.tx',c).contentEditable='false';e.preventDefault();return}
     if(main&&stopSp&&((spT===1&&sp>.8)||(spT===0&&sp<.2))){stopSp();stopSp=null;sp=spT;applyMorph(sp);if(sp===1){clearMorph();live(true)}c=e.target.closest('.cb')}
@@ -493,8 +496,8 @@ async function dayCal(day,name){const fin=t=>{say=t;status()};if(!window.claude|
     shelfX.roots=shelfX.roots.filter(r=>r.kind!=='upcoming');if(up.length)shelfX.roots.push({id:sid(),stk:true,kind:'upcoming',name:'Upcoming',col:'#0a84ff',repeat:'none',start:'',items:up.map(e=>({id:sid(),text:new Date(e.start.dateTime||e.start.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})+' '+hm(e)+e.summary}))});
     calOn=true;if(X)renderB(true);else save();fin(name+': '+ev.length+' calendar item'+(ev.length===1?'':'s')+' added as tasks; '+up.length+' upcoming filed on the shelf.')}
   catch(err){const c=err&&err.code;fin('Day ready. '+(c==='server_not_connected'?'Google Calendar is not connected (claude.ai Settings, Connectors).':c==='needs_reauth'?'Google Calendar needs reconnecting.':c==='approval_required'||c==='consent_required'?'Calendar needs your approval; start the day again to be asked.':'Calendar call failed'+(err&&err.message?': '+err.message:'.')))}}
-$('#newDay').onclick=()=>dealDay(0);$('#newTom').onclick=()=>dealDay(1);
-$('#saveB').onclick=()=>{if(!focusId){say='Focus a task first. Its layer is saved if it is in one, otherwise its stack.';status();return}saveText();const f=find(focusId);
+
+const saveToShelf=()=>{if(!focusId){say='Focus a task first. Its layer is saved if it is in one, otherwise its stack.';status();return}saveText();const f=find(focusId);
   if(f.g){shelfX.roots.push({id:sid(),stk:true,name:f.g.items[0].text||'Layer',col:'#000000',repeat:'none',start:'',kind:'layer',items:f.g.items.map(t=>({id:sid(),text:t.text}))});say='Layer saved to the shelf.'}
   else if(f.s){const cp=clone(f.s,sid),ex=shelfX.roots.find(x=>x.kind!=='layer'&&x.name===f.s.name);if(ex){ex.items=cp.items;say='Shelf copy of "'+f.s.name+'" updated.'}else{shelfX.roots.push(Object.assign(cp,{repeat:'none',start:f.s.start||'',kind:'stack'}));say='Stack saved to the shelf.'}}
   else say='A loose task has no stack to save.';status();save()};
@@ -518,6 +521,13 @@ function navCatch(home){if(!stopNav)return false;stopNav();stopNav=null;if(Math.
 function go(v,quiet){if(focusId&&X){saveText();focusId=null;renderB(true)}view=v;$('#ptab').classList.remove('on','glide');
   if(v!=='C')navTo(v==='H'?1:0,arguments[2]||0);$('#bC').style.transform=v==='C'?'none':'translateX(102%)';
   ['H','B','C'].forEach(k=>$('#b'+k).classList.toggle('on',k===v));if(v==='H'&&sp<1){if(stopSp){stopSp();stopSp=null}sp=0;applyMorph(0);live(false)}if(v==='B'||v==='C')setCtx(v);if(v==='H'&&!histFresh())renderHist(true);$('#shelfBtn').setAttribute('aria-pressed',v==='C');if(!quiet)vib(8)}
+function delShow(c,p,armed){const b=$('#delB');if(!b||!c)return;const A=$('#app').getBoundingClientRect(),r=c.getBoundingClientRect(),cy=r.top-A.top+r.height/2,cx=40-(1-p)*46,k=p<=.01?0:(.3+.7*p)*(armed?1.12:1);
+  b.style.transition=p<=.01?'transform .22s,opacity .22s':'transform .08s';b.style.transform='translate('+cx.toFixed(1)+'px,'+cy.toFixed(1)+'px) scale('+k.toFixed(3)+')';b.style.opacity=p>.01?1:0;b.classList.toggle('on',p>.55);
+  if(armed&&!b._armed&&!RM)b.animate([{scale:1},{scale:1.22},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.8,.5,1)'});b._armed=armed}
+function delTask(cc,x){const id=cc.dataset.id,b=$('#delB');vib([12,30,24]);if(!RM){cc.animate([{translate:x.toFixed(1)+'px 0',scale:1,opacity:1},{translate:(x-50).toFixed(1)+'px 0',scale:.4,opacity:0}],{duration:230,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'});
+    b.animate([{scale:1.12},{scale:1.45,opacity:1},{scale:0,opacity:0}],{duration:340,easing:'ease-out'})}
+  if(sp<1&&M){const nx=M.items.find(o=>!o.box&&o.el!==cc&&o.txt);if(nx){nx.txt.style.transition='opacity .25s';nx.txt.style.opacity=1}}
+  setTimeout(()=>{delShow(cc,0,false);const f=find(id,today);if(f){f.arr.splice(f.i,1);norm(today);if(focusId===id)focusId=null}renderB();setTimeout(sweepEmpty,250)},240)}
 /* completion: the card slides out to the right from under its letters; the letters become balloons */
 function completeTask(id,cardEl,s){const f=find(id,today);if(!f)return;const A=$('#app').getBoundingClientRect(),x0=s?s.x:0,L0=(s&&s.L)||detach(cardEl,0),text=f.t.text;
   const L=L0.map(l=>{l.el.remove();return{ch:l.ch,x:l.x,y:l.y-l.lift,fs:l.fs*(1+.2*(CFG.liftY?l.lift/CFG.liftY:0)),col:l.col}});vib(14);say='Done: '+text;status();
@@ -657,7 +667,7 @@ function openSheet(){const sh=$('#sheet');let armed=false;sh.innerHTML='<div cla
   '<div class="row" style="justify-content:flex-start"><button class="chip" id="shCopy">Copy all settings</button><button class="chip" id="shDef">Default settings</button></div><textarea id="shOut" hidden rows="5" style="width:100%;font:12px monospace;text-transform:none"></textarea>'+
   '<details><summary style="font-size:15px;padding:6px 0">Tuning</summary>'+DEFS.map(d=>'<label class="sl"><span>'+d[1]+'</span><input type="range" id="cf_'+d[0]+'" min="'+d[2]+'" max="'+d[3]+'" step="'+d[4]+'" value="'+CFG[d[0]]+'"><output id="co_'+d[0]+'">'+CFG[d[0]]+'</output></label>').join('')+'</details>'+
   '<h3>Data</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shExp">Copy all data</button><button class="chip" id="shImp">Paste data</button><button class="chip" id="shRel">Reload app</button></div><textarea id="shData" hidden rows="4" style="width:100%;font:12px monospace;text-transform:none" placeholder="Paste copied data here"></textarea><button class="chip" id="shLoad" hidden>Replace everything with this</button>'+
-  '<h3>Day</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shDay">New day</button><button class="chip" id="shWipe">Reset all tasks</button></div><h3>Done ('+archive.length+')</h3>'+
+  '<h3>Day</h3><div class="row" style="justify-content:flex-start"><button class="chip" id="shWipe">Reset all tasks</button></div><h3>Done ('+archive.length+')</h3>'+
   (archive.slice(0,30).map((a,i)=>'<div class="arow"><span>'+esc(a.text)+'</span><button class="chip" data-un="'+i+'">Restore</button></div>').join('')||'<p style="margin:0;color:#9a9a9a">Nothing completed yet.</p>');sh.classList.add('open');
   const refresh=()=>{applyCfg();if(X)renderB(true)};DEFS.forEach(d=>{$('#cf_'+d[0]).oninput=e=>{CFG[d[0]]=+e.target.value;$('#co_'+d[0]).textContent=CFG[d[0]];refresh()}});
   $('#shCopy').onclick=async e=>{const txt=JSON.stringify(CFG,null,1);try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch(x){const o=$('#shOut');o.hidden=false;o.value=txt;o.focus();o.select();e.target.textContent='Select and copy below'}};
@@ -666,12 +676,16 @@ function openSheet(){const sh=$('#sheet');let armed=false;sh.innerHTML='<div cla
   $('#shImp').onclick=()=>{$('#shData').hidden=false;$('#shLoad').hidden=false;$('#shData').focus()};
   $('#shLoad').onclick=e=>{try{const d=JSON.parse($('#shData').value);if(!d.stackdesk)throw 0;if(d.full)localStorage.setItem(LS,d.full);if(d.days)localStorage.setItem(DK,d.days);location.reload()}catch(x){e.target.textContent='Not Stack Desk data'}};
   $('#shDef').onclick=()=>{DEFS.forEach(d=>CFG[d[0]]=d[5]);refresh();openSheet()};
-  $('#shClose').onclick=()=>sh.classList.remove('open');$('#shDay').onclick=()=>{dealDay(0);sh.classList.remove('open');go(view,true)};
+  $('#shClose').onclick=()=>sh.classList.remove('open');
   $('#shWipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Tap again to reset';return}try{localStorage.removeItem(LS)}catch(x){}location.reload()};
   $$('[data-un]',sh).forEach(b=>b.onclick=()=>{const a=archive.splice(+b.dataset.un,1)[0];today.roots.push(T(a.text));save();openSheet();go(view,true)})}
 $('#more').onclick=openSheet;
 $('#shelfBtn').onclick=()=>go(view==='C'?'B':'C');
 $('#newT').onclick=()=>{const t=T('');today.roots.push(t);if(view!=='B')go('B',true);else renderB(true);const fin=()=>{focus(t.id);const c=el(t.id);if(c)c.scrollIntoView({block:'center'});placeTab(false);edit(t.id)};if(sp<1)stkTo(1,0,fin);else fin()};
+(()=>{const K='stackdesk.noseed.v1';try{if(localStorage.getItem(K))return;localStorage.setItem(K,'1')}catch(e){return}
+  const SEED={'Morning stack':['Take morning supplements','Have hot then cold shower','Hot shower','Cold shower','Eat breakfast'],'Work stack':['Do a email check in','Make a coffee'],'Uni':['Read one paper section'],'Leaving the flat':['Keys','Wallet','Phone']};
+  const texts=r=>r.items.flatMap(i=>i.grp?i.items.map(x=>x.text):[i.text]),isSeed=r=>r.stk&&SEED[r.name]&&texts(r).every(t=>SEED[r.name].includes(t));
+  today.roots=today.roots.filter(r=>!isSeed(r)&&!(!r.stk&&r.text==='Renew railcard'));shelfX.roots=shelfX.roots.filter(r=>!isSeed(r));save()})();
 (()=>{const h=location.hash;if(!h.startsWith('#import='))return;history.replaceState(null,'',location.pathname);
   try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(8).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
     const seed=today.roots.length===3&&today.roots[2].text==='Renew railcard',old=seed?[]:today.roots.filter(r=>!(r.stk&&(d.drop||[]).includes(r.name))).flatMap(r=>r.stk?r.items:[r]);
@@ -680,7 +694,7 @@ $('#newT').onclick=()=>{const t=T('');today.roots.push(t);if(view!=='B')go('B',t
     focusId=null;save();say='Plan imported.'}catch(e){say='That import link was damaged.'}})();
 if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}})}catch(e){}
 /* updates: a home-screen app may never reload by itself, so compare the build with the server's whenever the app comes to the front */
-const BUILD='20261219101814';function checkUpdate(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v||v===BUILD)return;let k='';try{k=sessionStorage.getItem('sdReload')}catch(e){}if(k===v)return;try{sessionStorage.setItem('sdReload',v)}catch(e){}
+const BUILD='20261220031502';function checkUpdate(){fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v||v===BUILD)return;let k='';try{k=sessionStorage.getItem('sdReload')}catch(e){}if(k===v)return;try{sessionStorage.setItem('sdReload',v)}catch(e){}
   (window.caches?caches.keys().then(ks=>Promise.all(ks.filter(x=>x.startsWith('stackdesk-')).map(x=>caches.delete(x)))):Promise.resolve()).then(()=>location.reload())}).catch(()=>{})}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 applyCfg();setCtx('B');live(false);go({'#shelf':'C','#days':'H'}[location.hash]||'B',true);if(location.hash==='#today'){sp=1;applyMorph(1);clearMorph();live(true)}
